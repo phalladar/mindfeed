@@ -11,3 +11,12 @@ export const prisma =
   })
 
 if (process.env.NODE_ENV !== 'production') globalForPrisma.prisma = prisma
+
+// Gracefully disconnect Prisma on process shutdown
+const disconnectPrisma = async () => {
+  await prisma.$disconnect()
+}
+
+process.on('beforeExit', disconnectPrisma)
+process.on('SIGINT', disconnectPrisma)
+process.on('SIGTERM', disconnectPrisma)

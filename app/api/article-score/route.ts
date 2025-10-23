@@ -18,6 +18,37 @@ export async function POST(req: Request) {
 
   try {
     const { articleId, interaction, value } = await req.json();
+
+    // Validate required parameters
+    if (!articleId) {
+      return new NextResponse("Missing articleId", { status: 400 });
+    }
+
+    if (!interaction) {
+      return new NextResponse("Missing interaction", { status: 400 });
+    }
+
+    // Validate interaction type
+    const validInteractions = ['vote', 'view', 'scroll', 'readTime'];
+    if (!validInteractions.includes(interaction)) {
+      return new NextResponse(
+        `Invalid interaction type. Must be one of: ${validInteractions.join(', ')}`,
+        { status: 400 }
+      );
+    }
+
+    // Validate value for interactions that require it
+    const interactionsRequiringValue = ['vote', 'scroll', 'readTime'];
+    if (interactionsRequiringValue.includes(interaction)) {
+      if (value === undefined || value === null) {
+        return new NextResponse(`Missing value for ${interaction} interaction`, { status: 400 });
+      }
+
+      if (typeof value !== 'number' || isNaN(value)) {
+        return new NextResponse("Value must be a valid number", { status: 400 });
+      }
+    }
+
     let scoreIncrement = 0;
 
     switch (interaction) {
@@ -33,6 +64,11 @@ export async function POST(req: Request) {
       case 'readTime':
         scoreIncrement = WEIGHTS.READ_TIME * value; // value: seconds spent
         break;
+      default:
+        return new NextResponse(
+          `Invalid interaction type. Must be one of: ${validInteractions.join(', ')}`,
+          { status: 400 }
+        );
     }
 
     const articleScore = await prisma.articleScore.upsert({

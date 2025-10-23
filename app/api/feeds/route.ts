@@ -14,7 +14,42 @@ export async function POST(req: Request) {
 
   try {
     const { url } = await req.json();
-    const feed = await parser.parseURL(url);
+
+    // Validate that URL is provided
+    if (!url || typeof url !== "string" || url.trim() === "") {
+      return new NextResponse("URL is required", { status: 400 });
+    }
+
+    // Validate that URL is a valid http/https URL
+    let parsedUrl: URL;
+    try {
+      parsedUrl = new URL(url);
+      if (parsedUrl.protocol !== "http:" && parsedUrl.protocol !== "https:") {
+        return new NextResponse("URL must use http or https protocol", {
+          status: 400,
+        });
+      }
+    } catch (error) {
+      return new NextResponse("Invalid URL format", { status: 400 });
+    }
+
+    // Parse the RSS feed with error handling
+    let feed;
+    try {
+      feed = await parser.parseURL(url);
+    } catch (error) {
+      console.error("Failed to parse RSS feed:", error);
+      return new NextResponse("Failed to parse RSS feed. Please check the URL is a valid RSS/Atom feed.", {
+        status: 400,
+      });
+    }
+
+    // Check that feed.items exists before mapping
+    if (!feed.items || !Array.isArray(feed.items)) {
+      return new NextResponse("Invalid feed format: no items found", {
+        status: 400,
+      });
+    }
 
     const newFeed = await prisma.feed.create({
       data: {

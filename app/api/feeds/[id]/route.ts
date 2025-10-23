@@ -13,6 +13,11 @@ export async function PATCH(
   }
 
   try {
+    // Validate params.id format (CUID)
+    if (!params.id || !/^c[a-z0-9]{24}$/.test(params.id)) {
+      return new NextResponse("Invalid feed ID format", { status: 400 });
+    }
+
     const { title, url } = await req.json();
 
     // Verify ownership
@@ -48,6 +53,11 @@ export async function DELETE(
   }
 
   try {
+    // Validate params.id format (CUID)
+    if (!params.id || !/^c[a-z0-9]{24}$/.test(params.id)) {
+      return new NextResponse("Invalid feed ID format", { status: 400 });
+    }
+
     // Verify ownership
     const feed = await prisma.feed.findUnique({
       where: { id: params.id },

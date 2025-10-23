@@ -131,10 +131,18 @@ export async function getRecommendedArticles(
       });
 
     console.log('\nFeed Preferences:');
+    // Create a Map for O(1) feed lookups
+    const feedIdToFeed = new Map<string, { id: string; title: string }>();
+    userVotes.forEach((v: Vote) => {
+      if (!feedIdToFeed.has(v.article.feed.id)) {
+        feedIdToFeed.set(v.article.feed.id, v.article.feed);
+      }
+    });
+
     Array.from(feedPreferences.entries())
       .sort((a, b) => b[1] - a[1])
       .forEach(([feedId, score]) => {
-        const feed = userVotes.find((v: Vote) => v.article.feed.id === feedId)?.article.feed;
+        const feed = feedIdToFeed.get(feedId);
         console.log(`${feed?.title}: ${score}`);
       });
 
@@ -243,6 +251,6 @@ export async function getRecommendedArticles(
 
   } catch (error) {
     console.error('Error fetching recommended articles:', error);
-    return null;
+    throw error;
   }
 } 

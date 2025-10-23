@@ -9,6 +9,11 @@ export async function GET(request: Request) {
   const cursor = searchParams.get("cursor");
   const session = await auth();
 
+  // Require authentication
+  if (!session?.user?.id) {
+    return new NextResponse("Unauthorized", { status: 401 });
+  }
+
   try {
     const baseQuery = {
       take: ARTICLES_PER_PAGE,
@@ -23,31 +28,25 @@ export async function GET(request: Request) {
       },
       include: {
         feed: true,
-        votes: session?.user?.id
-          ? {
-              where: {
-                userId: session.user.id,
-              },
-              select: {
-                value: true,
-              },
-            }
-          : true,
+        votes: {
+          where: {
+            userId: session.user.id,
+          },
+          select: {
+            value: true,
+          },
+        },
       },
     };
 
-    const articles = !session?.user?.id
-      ? await prisma.article.findMany({
-          ...baseQuery,
-        })
-      : await prisma.article.findMany({
-          ...baseQuery,
-          where: {
-            feed: {
-              userId: session.user.id,
-            },
-          },
-        });
+    const articles = await prisma.article.findMany({
+      ...baseQuery,
+      where: {
+        feed: {
+          userId: session.user.id,
+        },
+      },
+    });
 
     const lastArticle = articles[articles.length - 1];
     const nextCursor = lastArticle?.id;

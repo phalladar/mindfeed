@@ -1,7 +1,5 @@
-import { PrismaClient } from '@prisma/client';
+import { prisma } from '@/lib/prisma';
 import { extractTopics } from '../lib/topic-extractor';
-
-const prisma = new PrismaClient();
 
 export async function createFeedArticle(articleData: any) {
   const topics = await extractTopics(articleData);

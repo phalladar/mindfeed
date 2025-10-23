@@ -32,7 +32,7 @@ export async function middleware(request: NextRequest) {
     
     // If token exists but might be expired, verify it
     try {
-      if (token.exp && Date.now() >= token.exp * 1000) {
+      if (token.exp && typeof token.exp === 'number' && Date.now() >= token.exp * 1000) {
         // Token is expired, redirect to login
         const loginUrl = new URL('/login', request.url);
         loginUrl.searchParams.set('callbackUrl', request.url);

@@ -12,6 +12,11 @@ export async function POST(req: Request) {
   try {
     const { articleId, value } = await req.json();
 
+    // Validate articleId exists
+    if (!articleId) {
+      return new NextResponse("Article ID is required", { status: 400 });
+    }
+
     // Validate the vote value
     if (![1, 0, -1].includes(value)) {
       return new NextResponse("Invalid vote value", { status: 400 });
@@ -20,14 +25,23 @@ export async function POST(req: Request) {
     let vote;
     if (value === 0) {
       // Delete the vote if value is 0
-      vote = await prisma.vote.delete({
-        where: {
-          userId_articleId: {
-            userId: session.user.id,
-            articleId,
+      try {
+        vote = await prisma.vote.delete({
+          where: {
+            userId_articleId: {
+              userId: session.user.id,
+              articleId,
+            },
           },
-        },
-      }).catch(() => null); // Ignore if vote doesn't exist
+        });
+      } catch (error: any) {
+        // If the vote doesn't exist, return success with null (desired state achieved)
+        if (error.code === 'P2025') {
+          return NextResponse.json({ success: true, vote: null });
+        }
+        // Re-throw other errors to be handled by outer catch
+        throw error;
+      }
     } else {
       // Upsert the vote for other values
       vote = await prisma.vote.upsert({
@@ -48,7 +62,7 @@ export async function POST(req: Request) {
       });
     }
 
-    return NextResponse.json(vote);
+    return NextResponse.json({ success: true, vote });
   } catch (error) {
     console.error("Failed to vote:", error);
     return new NextResponse("Failed to vote", { status: 500 });
